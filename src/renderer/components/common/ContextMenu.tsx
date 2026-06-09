@@ -1,13 +1,17 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-export interface ContextMenuItem {
-  label: string;
-  icon?: ReactNode | string;
-  action?: () => void;
-  onClick?: () => void;
-  danger?: boolean;
-  type?: 'divider';
-}
+export type ContextMenuItem =
+  | {
+      type: 'divider';
+    }
+  | {
+      label: string;
+      icon?: ReactNode | string;
+      action?: () => void;
+      onClick?: () => void;
+      danger?: boolean;
+      type?: never;
+    };
 
 interface ContextMenuProps {
   x: number;

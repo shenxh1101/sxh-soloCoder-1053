@@ -1,4 +1,3 @@
-import { useCollectionStore } from '../store/collection';
 import { useRequestStore } from '../store/request';
 import { useHistoryStore } from '../store/history';
 import { resolveRequestVariables, buildUrlWithParams, buildHeaders, buildBody } from './variableService';
@@ -6,12 +5,11 @@ import { runAssertions } from './assertService';
 import type { RequestItem, ResponseData } from '../../types';
 
 export async function sendRequest(tabId: string): Promise<void> {
-  const tab = useRequestStore.getState().tabs.find((t) => t.id === tabId);
+  const requestStore = useRequestStore.getState();
+  const tab = requestStore.tabs.find((t) => t.id === tabId);
   if (!tab) return;
 
-  const request = useCollectionStore
-    .getState()
-    .getRequestById(tab.requestId, tab.collectionId);
+  const request = requestStore.getTabRequest(tabId);
   if (!request) return;
 
   useRequestStore.getState().setTabLoading(tabId, true);
@@ -23,7 +21,6 @@ export async function sendRequest(tabId: string): Promise<void> {
     const headers = buildHeaders(resolvedRequest.headers);
     const body = buildBody(resolvedRequest.body, headers);
 
-    const startTime = Date.now();
     const response = await window.electronAPI.sendRequest({
       method: resolvedRequest.method,
       url,
@@ -33,8 +30,14 @@ export async function sendRequest(tabId: string): Promise<void> {
     });
 
     const responseData: ResponseData = {
-      ...response,
-      time: Date.now() - startTime,
+      success: response.success,
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+      body: response.body,
+      size: response.size,
+      time: response.time,
+      error: response.error,
     };
 
     const assertions = runAssertions(request.assertions, responseData);
@@ -54,12 +57,14 @@ export async function sendRequest(tabId: string): Promise<void> {
     });
   } catch (error) {
     const errorResponse: ResponseData = {
+      success: false,
       status: 0,
       statusText: '请求失败',
       headers: {},
       body: error instanceof Error ? error.message : String(error),
       size: 0,
       time: 0,
+      error: error instanceof Error ? error.message : String(error),
     };
 
     useRequestStore.getState().setTabResponse(tabId, errorResponse, []);

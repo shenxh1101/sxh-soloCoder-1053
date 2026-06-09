@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import type { TabItem, ResponseData, Assertion, RequestItem } from '../../types';
+import { useCollectionStore } from './collection';
 
 interface RequestStore {
   tabs: TabItem[];
   activeTabId: string | null;
 
-  openTab: (collectionId: string, requestId: string, request?: RequestItem) => void;
+  openTab: (collectionId: string, requestId: string, request?: RequestItem) => string;
+  getTabRequest: (tabId: string) => RequestItem | undefined;
   closeTab: (tabId: string) => void;
   activateTab: (tabId: string) => void;
   updateTabRequest: (tabId: string, updates: Partial<RequestItem>) => void;
@@ -25,20 +27,30 @@ export const useRequestStore = create<RequestStore>((set, get) => ({
   tabs: [],
   activeTabId: null,
 
-  openTab: (collectionId: string, requestId: string) => {
+  openTab: (collectionId: string, requestId: string, request?: RequestItem) => {
     const existingTab = get().tabs.find(
       (t) => t.collectionId === collectionId && t.requestId === requestId
     );
 
     if (existingTab) {
-      set({ activeTabId: existingTab.id });
-      return;
+      if (request) {
+        set((state) => ({
+          tabs: state.tabs.map((t) =>
+            t.id === existingTab.id ? { ...t, savedRequest: request } : t
+          ),
+          activeTabId: existingTab.id,
+        }));
+      } else {
+        set({ activeTabId: existingTab.id });
+      }
+      return existingTab.id;
     }
 
     const newTab: TabItem = {
       id: generateId(),
       collectionId,
       requestId,
+      savedRequest: request,
       isDirty: false,
       loading: false,
     };
@@ -47,6 +59,15 @@ export const useRequestStore = create<RequestStore>((set, get) => ({
       tabs: [...state.tabs, newTab],
       activeTabId: newTab.id,
     }));
+    return newTab.id;
+  },
+
+  getTabRequest: (tabId: string) => {
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab) return undefined;
+    if (tab.savedRequest) return tab.savedRequest;
+    const collectionStore = useCollectionStore.getState();
+    return collectionStore.getRequestById(tab.requestId, tab.collectionId);
   },
 
   closeTab: (tabId: string) => {
@@ -73,11 +94,26 @@ export const useRequestStore = create<RequestStore>((set, get) => ({
   },
 
   updateTabRequest: (tabId: string, updates: Partial<RequestItem>) => {
-    set((state) => ({
-      tabs: state.tabs.map((t) =>
-        t.id === tabId ? { ...t, isDirty: true } : t
-      ),
-    }));
+    const tab = get().tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+
+    if (tab.savedRequest) {
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === tabId
+            ? { ...t, savedRequest: { ...t.savedRequest!, ...updates }, isDirty: true }
+            : t
+        ),
+      }));
+    } else {
+      const collectionStore = useCollectionStore.getState();
+      collectionStore.updateRequest(tab.collectionId, tab.requestId, updates);
+      set((state) => ({
+        tabs: state.tabs.map((t) =>
+          t.id === tabId ? { ...t, isDirty: true } : t
+        ),
+      }));
+    }
   },
 
   setTabResponse: (tabId: string, response: ResponseData, assertions?: Assertion[]) => {

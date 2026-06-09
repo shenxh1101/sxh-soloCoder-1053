@@ -27,6 +27,7 @@ export interface Assertion {
   id: string;
   type: AssertionType;
   operator: AssertionOperator;
+  jsonPath?: string;
   expectedValue: string;
   actualValue?: string;
   passed?: boolean;
@@ -72,12 +73,14 @@ export interface Environment {
 }
 
 export interface ResponseData {
+  success: boolean;
   status: number;
   statusText: string;
   headers: Record<string, string>;
   body: string;
   size: number;
   time: number;
+  error?: string;
 }
 
 export interface HistoryItem {
@@ -97,6 +100,7 @@ export interface TabItem {
   id: string;
   requestId: string;
   collectionId: string;
+  savedRequest?: RequestItem;
   response?: ResponseData;
   assertions?: Assertion[];
   isDirty: boolean;

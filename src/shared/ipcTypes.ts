@@ -9,12 +9,14 @@ export interface SendRequestArgs {
 }
 
 export interface SendResponse {
+  success: boolean;
   status: number;
   statusText: string;
   headers: Record<string, string>;
   body: string;
   size: number;
   time: number;
+  error?: string;
 }
 
 export interface ElectronAPI {

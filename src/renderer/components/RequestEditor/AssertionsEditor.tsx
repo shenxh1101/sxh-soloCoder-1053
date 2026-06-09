@@ -156,12 +156,29 @@ export function AssertionsEditor({ assertions, onChange }: AssertionsEditorProps
                 ))}
               </Select>
 
-              <Input
-                value={assertion.expectedValue}
-                onChange={(e) => updateAssertion(assertion.id, { expectedValue: e.target.value })}
-                placeholder={getPlaceholder(assertion.type)}
-                className="flex-1 text-sm font-mono"
-              />
+              {assertion.type === 'json_path' ? (
+                <>
+                  <Input
+                    value={assertion.jsonPath || ''}
+                    onChange={(e) => updateAssertion(assertion.id, { jsonPath: e.target.value })}
+                    placeholder="JSON 路径，例如：$.id"
+                    className="w-[200px] text-sm font-mono"
+                  />
+                  <Input
+                    value={assertion.expectedValue}
+                    onChange={(e) => updateAssertion(assertion.id, { expectedValue: e.target.value })}
+                    placeholder="期望值"
+                    className="flex-1 text-sm font-mono"
+                  />
+                </>
+              ) : (
+                <Input
+                  value={assertion.expectedValue}
+                  onChange={(e) => updateAssertion(assertion.id, { expectedValue: e.target.value })}
+                  placeholder={getPlaceholder(assertion.type)}
+                  className="flex-1 text-sm font-mono"
+                />
+              )}
 
               {assertion.passed !== undefined && (
                 <span

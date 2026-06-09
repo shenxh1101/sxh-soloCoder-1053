@@ -22,16 +22,16 @@ interface RequestEditorProps {
 type EditorTab = 'params' | 'headers' | 'body' | 'assertions';
 
 export function RequestEditor({ onSave }: RequestEditorProps) {
-  const { tabs, activeTabId, activateTab, closeTab, closeOtherTabs, closeAllTabs, setTabDirty } =
+  const { tabs, activeTabId, activateTab, closeTab, closeOtherTabs, closeAllTabs, setTabDirty, getTabRequest, updateTabRequest } =
     useRequestStore();
-  const { getRequestById, updateRequest, collections } = useCollectionStore();
+  const { getRequestById, collections } = useCollectionStore();
 
   const [editorTab, setEditorTab] = useState<EditorTab>('params');
   const [copied, setCopied] = useState(false);
 
   const activeTab = tabs.find((t) => t.id === activeTabId);
   const request = activeTab
-    ? getRequestById(activeTab.requestId, activeTab.collectionId)
+    ? getTabRequest(activeTab.id)
     : null;
 
   useEffect(() => {
@@ -57,18 +57,15 @@ export function RequestEditor({ onSave }: RequestEditorProps) {
   const collection = collections.find((c) => c.id === activeTab.collectionId);
 
   const handleMethodChange = (method: HttpMethod) => {
-    updateRequest(activeTab.collectionId, activeTab.requestId, { method });
-    setTabDirty(activeTab.id, true);
+    updateTabRequest(activeTab.id, { method });
   };
 
   const handleUrlChange = (url: string) => {
-    updateRequest(activeTab.collectionId, activeTab.requestId, { url });
-    setTabDirty(activeTab.id, true);
+    updateTabRequest(activeTab.id, { url });
   };
 
   const handleNameChange = (name: string) => {
-    updateRequest(activeTab.collectionId, activeTab.requestId, { name });
-    setTabDirty(activeTab.id, true);
+    updateTabRequest(activeTab.id, { name });
   };
 
   const handleSend = () => {
@@ -281,8 +278,7 @@ export function RequestEditor({ onSave }: RequestEditorProps) {
           <ParamsEditor
             params={request.params}
             onChange={(params) => {
-              updateRequest(activeTab.collectionId, activeTab.requestId, { params });
-              setTabDirty(activeTab.id, true);
+              updateTabRequest(activeTab.id, { params });
             }}
           />
         )}
@@ -290,8 +286,7 @@ export function RequestEditor({ onSave }: RequestEditorProps) {
           <HeadersEditor
             headers={request.headers}
             onChange={(headers) => {
-              updateRequest(activeTab.collectionId, activeTab.requestId, { headers });
-              setTabDirty(activeTab.id, true);
+              updateTabRequest(activeTab.id, { headers });
             }}
           />
         )}
@@ -299,8 +294,7 @@ export function RequestEditor({ onSave }: RequestEditorProps) {
           <BodyEditor
             body={request.body}
             onChange={(body) => {
-              updateRequest(activeTab.collectionId, activeTab.requestId, { body });
-              setTabDirty(activeTab.id, true);
+              updateTabRequest(activeTab.id, { body });
             }}
           />
         )}
@@ -308,8 +302,7 @@ export function RequestEditor({ onSave }: RequestEditorProps) {
           <AssertionsEditor
             assertions={request.assertions}
             onChange={(assertions) => {
-              updateRequest(activeTab.collectionId, activeTab.requestId, { assertions });
-              setTabDirty(activeTab.id, true);
+              updateTabRequest(activeTab.id, { assertions });
             }}
           />
         )}

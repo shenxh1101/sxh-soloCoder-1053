@@ -5,49 +5,82 @@ import * as fs from "fs/promises";
 import Store from "electron-store";
 async function sendHttpRequest(args) {
   const { method, url, headers, body, timeout = 3e4 } = args;
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const startTime = Date.now();
     let responseData = "";
     const responseHeaders = {};
-    const request = net.request({
-      method,
-      url,
-      headers
-    });
-    request.setTimeout(timeout);
-    request.on("response", (response) => {
-      Object.keys(response.headers).forEach((key) => {
-        const value = response.headers[key];
-        if (value !== void 0) {
-          responseHeaders[key] = Array.isArray(value) ? value.join(", ") : value;
-        }
+    try {
+      const request = net.request({
+        method,
+        url,
+        headers
       });
-      response.on("data", (chunk) => {
-        responseData += chunk.toString("utf-8");
-      });
-      response.on("end", () => {
-        const endTime = Date.now();
-        resolve({
-          status: response.statusCode || 0,
-          statusText: response.statusMessage || "",
-          headers: responseHeaders,
-          body: responseData,
-          size: Buffer.byteLength(responseData, "utf-8"),
-          time: endTime - startTime
+      request.setTimeout(timeout);
+      request.on("response", (response) => {
+        Object.keys(response.headers).forEach((key) => {
+          const value = response.headers[key];
+          if (value !== void 0) {
+            responseHeaders[key] = Array.isArray(value) ? value.join(", ") : value;
+          }
+        });
+        response.on("data", (chunk) => {
+          responseData += chunk.toString("utf-8");
+        });
+        response.on("end", () => {
+          const endTime = Date.now();
+          resolve({
+            success: true,
+            status: response.statusCode || 0,
+            statusText: response.statusMessage || "",
+            headers: responseHeaders,
+            body: responseData,
+            size: Buffer.byteLength(responseData, "utf-8"),
+            time: endTime - startTime,
+            error: void 0
+          });
         });
       });
-    });
-    request.on("error", (error) => {
-      reject(error);
-    });
-    request.on("timeout", () => {
-      request.abort();
-      reject(new Error("Request timeout"));
-    });
-    if (body && method !== "GET" && method !== "HEAD") {
-      request.write(body);
+      request.on("error", (error) => {
+        resolve({
+          success: false,
+          status: 0,
+          statusText: "Error",
+          headers: {},
+          body: "",
+          size: 0,
+          time: Date.now() - startTime,
+          error: error.message || "Request failed"
+        });
+      });
+      request.on("timeout", () => {
+        request.abort();
+        resolve({
+          success: false,
+          status: 0,
+          statusText: "Timeout",
+          headers: {},
+          body: "",
+          size: 0,
+          time: Date.now() - startTime,
+          error: "Request timeout"
+        });
+      });
+      if (body && method !== "GET" && method !== "HEAD") {
+        request.write(body);
+      }
+      request.end();
+    } catch (error) {
+      resolve({
+        success: false,
+        status: 0,
+        statusText: "Error",
+        headers: {},
+        body: "",
+        size: 0,
+        time: Date.now() - startTime,
+        error: (error == null ? void 0 : error.message) || "Unknown error"
+      });
     }
-    request.end();
   });
 }
 function setupIpcHandlers(ipcMain2, dialog2, store2) {
@@ -116,9 +149,10 @@ function createWindow() {
     backgroundColor: "#0f1419",
     webPreferences: {
       preload: path.join(__dirname$1, "preload.js"),
-      nodeIntegration: true,
-      contextIsolation: false,
-      webSecurity: false
+      nodeIntegration: false,
+      contextIsolation: true,
+      webSecurity: false,
+      sandbox: false
     }
   });
   if (VITE_DEV_SERVER_URL) {

@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { useHistoryStore } from '../../store/history';
 import { useRequestStore } from '../../store/request';
-import { useCollectionStore } from '../../store/collection';
 import { formatDate, formatTime, getMethodColor, getStatusColor } from '../../utils/format';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
@@ -22,7 +21,6 @@ export function HistoryPanel() {
   const { showPanel, togglePanel, history, clearHistory, toggleCompareItem, compareItems } =
     useHistoryStore();
   const { openTab } = useRequestStore();
-  const { getRequestById } = useCollectionStore();
 
   const [search, setSearch] = useState('');
   const [filterMethod, setFilterMethod] = useState<string>('all');
@@ -58,10 +56,7 @@ export function HistoryPanel() {
   }, [history, search, filterMethod, filterStatus]);
 
   const handleReplay = (item: HistoryItem) => {
-    const request = getRequestById(item.requestId, item.collectionId);
-    if (request) {
-      openTab(item.collectionId, item.requestId);
-    }
+    openTab(item.collectionId, item.requestId, item.request);
   };
 
   const handleClearHistory = () => {

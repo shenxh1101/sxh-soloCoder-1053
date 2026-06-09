@@ -78,8 +78,8 @@ export function runAssertions(
         break;
 
       case 'json_path':
-        actualValue = getJsonValue(response.body, assertion.expectedValue);
-        passed = compareValues(actualValue, assertion.expectedValue, 'equals');
+        actualValue = getJsonValue(response.body, assertion.jsonPath || '');
+        passed = compareValues(actualValue, assertion.expectedValue, assertion.operator);
         break;
 
       case 'header_exists':

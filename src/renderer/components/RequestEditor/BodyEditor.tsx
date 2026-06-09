@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { html } from '@codemirror/lang-html';
@@ -35,6 +35,11 @@ export function BodyEditor({ body, onChange }: BodyEditorProps) {
   const [bodyType, setBodyType] = useState<BodyType>(body.type);
   const [rawType, setRawType] = useState<RawType>(body.rawType || 'json');
 
+  useEffect(() => {
+    setBodyType(body.type);
+    setRawType(body.rawType || 'json');
+  }, [body.type, body.rawType]);
+
   const handleTypeChange = (type: BodyType) => {
     setBodyType(type);
     const newBody: RequestBody = { type };
@@ -42,12 +47,10 @@ export function BodyEditor({ body, onChange }: BodyEditorProps) {
     if (type === 'raw') {
       newBody.rawType = rawType;
       newBody.raw = body.raw || '';
-    }
-    if (type === 'form-data') {
-      newBody.formData = body.formData || [];
-    }
-    if (type === 'x-www-form-urlencoded') {
-      newBody.urlencoded = body.urlencoded || [];
+    } else if (type === 'form-data') {
+      newBody.formData = body.formData?.length ? body.formData : [{ id: generateId(), key: '', value: '', enabled: true }];
+    } else if (type === 'x-www-form-urlencoded') {
+      newBody.urlencoded = body.urlencoded?.length ? body.urlencoded : [{ id: generateId(), key: '', value: '', enabled: true }];
     }
 
     onChange(newBody);
